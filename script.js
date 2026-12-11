@@ -153,11 +153,14 @@
         const tocToggle = $('toc-toggle');
         const tocList = $('toc-list');
         const BUCKETS = 20;        // cada capítulo é dividido em 20 partes
-        const READ_SECONDS = 3;    // tempo mínimo na faixa de leitura para a parte contar como lida
+        const READ_SECONDS = 2;    // tempo mínimo na faixa de leitura para a parte contar como lida
+        const COMPLETE_AT = 0.85;  // com 85% das partes lidas o capítulo conta como concluído (100%)
         const readData = readJSON('chapterRead', {}); // { chapterId: [segundos de cada parte] }
         const chapterFraction = (id) => {
             const a = readData[id];
-            return a ? a.filter((sec) => sec >= READ_SECONDS).length / BUCKETS : 0;
+            if (!a) return 0;
+            const f = a.filter((sec) => sec >= READ_SECONDS).length / BUCKETS;
+            return f >= COMPLETE_AT ? 1 : f;
         };
         let progressDirty = false;
 
@@ -290,8 +293,8 @@
         function trackReading() {
             if (document.hidden || !metrics.length || panel?.classList.contains('active')) return;
             const sy = window.scrollY;
-            const a = sy + window.innerHeight * 0.25;
-            const b = sy + window.innerHeight * 0.65;
+            const a = sy + window.innerHeight * 0.15;
+            const b = sy + window.innerHeight * 0.85;
             chapters.forEach((c, i) => {
                 if (c.reform) return;
                 const m = metrics[i];
@@ -801,7 +804,8 @@
             close.addEventListener('click', closeShareModal);
             shareModal.addEventListener('click', (e) => { if (e.target === shareModal) closeShareModal(); });
 
-            dialog.append(img, chips, actions);
+            const hint = el('p', 'share-hint', 'Dica: use "Copiar imagem" e cole (Ctrl+V) no chat, ou baixe a imagem e anexe.');
+            dialog.append(img, chips, actions, hint);
             shareModal.appendChild(dialog);
             document.body.appendChild(shareModal);
         }
@@ -814,7 +818,8 @@
             shareState.style = PALETTES[theme] ? theme : 'dark';
             // "Compartilhar" só aparece se o aparelho abre o menu de compartilhamento com arquivos
             const canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] }));
-            shareModal.querySelector('#share-now').hidden = !canShareFiles;
+            // O menu de compartilhar do Windows não cola a imagem no Discord/WhatsApp Web: no computador usamos "Copiar imagem"; o botão "Compartilhar" fica só no celular
+            shareModal.querySelector('#share-now').hidden = !(canShareFiles && window.matchMedia('(pointer: coarse)').matches);
             shareModal.querySelector('#share-copy').hidden = !(navigator.clipboard && window.ClipboardItem);
             shareModal.querySelector('#share-copy').textContent = 'Copiar imagem';
             shareModal.hidden = false;

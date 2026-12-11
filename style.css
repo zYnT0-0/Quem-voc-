@@ -76,6 +76,7 @@ header {
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
     transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
     flex-wrap: wrap; /* Permite que os itens se quebrem em linhas menores */
+    border-radius: 0 0 14px 14px;
     transition: transform 0.25s ease, background-color 0.3s ease, border-color 0.3s ease;
 }
 
@@ -1027,9 +1028,14 @@ em {
 .toc-actions {
     display: flex;
     gap: 8px;
-    margin-top: 6px;
-    padding: 10px 4px 2px;
+    position: sticky;      /* fica fixo no fim do sumário, sem precisar rolar a lista */
+    bottom: 0;
+    z-index: 1;
+    margin: 6px -8px -8px;
+    padding: 10px 12px;
+    background-color: var(--book-bg-color);
     border-top: 1px solid var(--border-color);
+    border-radius: 0 0 10px 10px;
 }
 
 .toc-action {
@@ -1232,3 +1238,4 @@ em {
     .chapter-title { page-break-before: always; }
     blockquote, p { orphans: 3; widows: 3; }
 }
+.share-hint { margin: 12px 0 0; text-align: center; font-size: 0.75em; opacity: 0.7; }
