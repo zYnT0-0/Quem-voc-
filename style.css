@@ -20,7 +20,21 @@
     --font-monospace: 'Roboto Mono', monospace;
 }
 
-body[data-theme="dark"] {
+:root[data-theme="sepia"] {
+    --primary-text-color: #4a3b2a;
+    --secondary-text-color: #6b5a45;
+    --bg-color: #e9dfc9;
+    --book-bg-color: #f4ecd8;
+    --border-color: #d8ccb0;
+    --blockquote-border-color: #b9a88a;
+    --chapter-title-color: #3a2c1c;
+    --button-bg: #e2d6bb;
+    --button-text: #4a3b2a;
+    --button-hover-bg: #d6c8a8;
+    --progress-bar-color: #a0662b;
+}
+
+:root[data-theme="dark"] {
     --primary-text-color: #e0e0e0;
     --secondary-text-color: #b0b0b0;
     --bg-color: #1a1a1a;
@@ -62,15 +76,21 @@ header {
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
     transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
     flex-wrap: wrap; /* Permite que os itens se quebrem em linhas menores */
+    transition: transform 0.25s ease, background-color 0.3s ease, border-color 0.3s ease;
+}
+
+header.header-hidden {
+    transform: translateY(-100%);
 }
 
 #progress-bar-container {
     width: 100%;
     height: 4px;
     background-color: var(--border-color);
-    position: absolute;
-    bottom: 0;
+    position: fixed;
+    top: 0;
     left: 0;
+    z-index: 1100;
     transition: background-color 0.3s ease;
 }
 
@@ -689,7 +709,7 @@ em {
     }
 }
 
-/* Botão flutuante (inferior direito) */
+/* ---------- Comentários ---------- */
 #comments-toggle {
     position: fixed;
     bottom: 20px;
@@ -707,11 +727,20 @@ em {
     transition: background-color 0.3s ease;
 }
 
-#comments-toggle:hover {
-    background-color: var(--button-hover-bg);
+#comments-toggle:hover { background-color: var(--button-hover-bg); }
+
+#comments-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 9997;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
 }
 
-/* Painel lateral (esconde até ativar) */
+#comments-backdrop.active { opacity: 1; pointer-events: auto; }
+
 #comments-panel {
     position: fixed;
     top: 0;
@@ -719,7 +748,9 @@ em {
     width: 100vw;
     max-width: 500px;
     height: 100vh;
+    height: 100dvh;
     background-color: var(--book-bg-color);
+    color: var(--primary-text-color);
     z-index: 9998;
     box-shadow: -4px 0 12px rgba(0, 0, 0, 0.4);
     transition: right 0.4s ease;
@@ -727,95 +758,477 @@ em {
     flex-direction: column;
     overflow: hidden;
     border-left: 1px solid var(--border-color);
-    
-    
-    
+    font-family: var(--font-secondary);
 }
 
-/* Quando ativo, aparece */
-#comments-panel.active {
-    right: 0;
+#comments-panel.active { right: 0; }
+
+.comments-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 8px 4px 16px;
+    border-bottom: 1px solid var(--border-color);
 }
 
-/* Botão de fechar (✖) */
+.comments-newtab {
+    color: var(--progress-bar-color);
+    font-size: 0.9em;
+    font-weight: 600;
+    text-decoration: none;
+}
+
 #close-comments {
     background: transparent;
     color: var(--primary-text-color);
-    font-size: 1.5em;
+    font-size: 1.4em;
     border: none;
-    align-self: flex-end;
-    padding: 10px 15px;
+    padding: 10px 12px;
     cursor: pointer;
-    z-index: 2;
 }
 
-/* Iframe ocupa 100% da área restante */
+#comments-fallback {
+    display: none;
+    padding: 12px 16px;
+    text-align: center;
+    border-bottom: 1px solid var(--border-color);
+}
+
+#comments-fallback.show { display: block; }
+
+#comments-fallback p { margin: 0 0 10px; font-size: 0.9em; color: #c0392b; }
+
+#comments-fallback a {
+    display: inline-block;
+    color: #fff;
+    background-color: #007bff;
+    padding: 8px 12px;
+    border-radius: 5px;
+    text-decoration: none;
+}
+
+#comments-loading { margin: 16px; text-align: center; font-size: 0.9em; color: var(--secondary-text-color); }
+#comments-loading[hidden] { display: none; }
+
 #comments-panel iframe {
     flex: 1;
     width: 100%;
-    height: 100%;
     border: none;
     overflow: hidden;
 }
 
-/* Mobile: painel ocupa tela inteira */
-@media (max-width: 600px) {
-    #comments-panel {
-        width: 100vw;
-        right: -100vw;
-    }
-}
-#comments-toggle {
+/* ---------- Continuar de onde parou ---------- */
+#resume-toast {
     position: fixed;
+    left: 50%;
     bottom: 20px;
-    right: 20px;
-    z-index: 9999;
-    background-color: var(--button-bg);
+    transform: translateX(-50%);
+    z-index: 9990;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: calc(100vw - 100px);
+    padding: 10px 14px;
+    background: var(--book-bg-color);
+    color: var(--primary-text-color);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    font-family: var(--font-secondary);
+    font-size: 0.85em;
+}
+
+#resume-toast[hidden] { display: none; }
+
+#resume-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+#resume-toast button {
+    background: var(--button-bg);
     color: var(--button-text);
     border: none;
-    border-radius: 50%;
-    width: 50px;
-    height: 50px;
-    font-size: 1.5em;
+    border-radius: 999px;
+    padding: 6px 12px;
     cursor: pointer;
-    box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.25);
+    font-weight: 600;
 }
 
-#comments-panel {
+#resume-dismiss { padding: 6px 9px !important; }
+
+/* ---------- Sumário: capítulo atual e rolagem até o título ---------- */
+#toc-list li a[aria-current="true"] {
+    font-weight: 700;
+    background-color: var(--button-bg);
+}
+
+.chapter-title { scroll-margin-top: calc(var(--header-h, 0px) + 10px); }
+
+/* ---------- Fontes ---------- */
+:root[data-font="sans"] { --font-primary: 'Open Sans', sans-serif; }
+:root[data-font="mono"] { --font-primary: 'Roboto Mono', monospace; }
+
+.controls select { font-family: var(--font-secondary); font-weight: 600; max-width: 180px; }
+
+/* Aviso de capítulo em desenvolvimento */
+.chapter-notice {
+    border: 1px dashed var(--blockquote-border-color);
+    border-left: 4px solid var(--progress-bar-color);
+    border-radius: 6px;
+    padding: 1.2em 1.5em;
+    margin: 2em 0;
+    text-align: center;
+    font-style: italic;
+    color: var(--secondary-text-color);
+    transition: border-color 0.3s ease, color 0.3s ease;
+}
+
+.chapter-notice p {
+    margin: 0.6em 0;
+}
+
+.chapter-notice .chapter-notice-label {
+    font-family: var(--font-secondary);
+    font-style: normal;
+    font-weight: 600;
+    font-size: 0.8em;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--chapter-title-color);
+}
+
+.chapter-notice .chapter-notice-sign {
+    margin-top: 1em;
+}
+/* ---------- Tempo de leitura ---------- */
+.chapter-content .reading-time {
+    text-align: center;
+    font-family: var(--font-secondary);
+    font-size: 0.8em;
+    color: var(--secondary-text-color);
+    margin: -0.4em 0 1.5em;
+}
+
+/* ---------- Busca no texto ---------- */
+#search-panel {
     position: fixed;
     top: 0;
-    right: -100vw;
-    width: 100vw;
-    max-width: 500px;
-    height: 100vh;
-    background-color: var(--book-bg-color);
-    z-index: 9998;
-    box-shadow: -4px 0 12px rgba(0, 0, 0, 0.4);
-    transition: right 0.4s ease;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(600px, 100vw);
+    max-height: 80vh;
+    max-height: 80dvh;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
-}
-
-#comments-panel.active {
-    right: 0;
-}
-
-#close-comments {
-    background: transparent;
+    z-index: 1200;
+    background: var(--book-bg-color);
     color: var(--primary-text-color);
-    font-size: 1.5em;
-    border: none;
-    align-self: flex-end;
-    padding: 10px 15px;
-    cursor: pointer;
-    z-index: 2;
+    border: 1px solid var(--border-color);
+    border-radius: 0 0 12px 12px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    font-family: var(--font-secondary);
 }
 
-#comments-panel iframe {
+#search-panel[hidden] { display: none; }
+
+.search-bar { display: flex; gap: 8px; padding: 10px; }
+
+#search-input {
     flex: 1;
-    width: 100%;
-    height: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    font-size: 1em;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-color);
+    color: var(--primary-text-color);
+}
+
+#search-close {
+    background: var(--button-bg);
+    color: var(--button-text);
     border: none;
+    border-radius: 8px;
+    padding: 0 14px;
+    cursor: pointer;
+}
+
+#search-status { padding: 0 14px 6px; font-size: 0.8em; color: var(--secondary-text-color); }
+
+#search-results { list-style: none; margin: 0; padding: 0 6px 6px; overflow-y: auto; }
+
+#search-results button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 8px 10px;
+    margin: 2px 0;
+    background: transparent;
+    color: inherit;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.9em;
+}
+
+#search-results button:hover { background: var(--button-hover-bg); }
+#search-results small { display: block; font-size: 0.75em; color: var(--secondary-text-color); margin-bottom: 2px; }
+#search-results mark { background: #ffe066; color: #222; border-radius: 2px; padding: 0 1px; }
+
+.search-hit { background: rgba(255, 224, 102, 0.45); border-radius: 4px; transition: background 0.5s ease; }
+
+/* =========================================================
+   NOVAS FUNÇÕES (progresso, comentários por capítulo,
+   compartilhar frase, avisos, downloads)
+   ========================================================= */
+
+[hidden] { display: none !important; }
+
+/* ---------- Botão de busca (🔍) no cabeçalho ---------- */
+#search-toggle { box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.226); }
+
+.chapter-content > * { scroll-margin-top: calc(var(--header-h, 0px) + 16px); }
+
+/* ---------- Sumário: tempo, progresso e "novo" ---------- */
+/* No desktop o sumário ganha largura fixa (os itens agora quebram linha); no celular vale o seu layout */
+@media (min-width: 768px) { #toc-list { width: 360px; } }
+
+/* Celular: o seu translateX(-50%) era anulado por "#toc-list:not(.hidden) { transform: translateY(0) }",
+   deixando o sumário deslocado para a direita. Aqui ele volta a ficar centralizado. */
+@media (max-width: 767px) {
+    #toc-list,
+    #toc-list:not(.hidden) {
+        left: 50%;
+        right: auto;
+        width: min(92vw, 420px);
+        transform: translateX(-50%);
+    }
+}
+#toc-list li a { white-space: normal; text-overflow: clip; overflow: visible; }
+
+.toc-title { display: block; }
+.toc-meta { display: block; margin-top: 2px; font-family: var(--font-secondary); font-size: 0.78em; opacity: 0.7; }
+.toc-bar { display: block; height: 3px; margin-top: 6px; border-radius: 2px; background: rgba(128, 128, 128, 0.3); overflow: hidden; }
+.toc-bar[hidden] { display: none; }
+.toc-bar i { display: block; width: 0; height: 100%; background: var(--progress-bar-color); }
+
+.toc-new {
+    margin-left: 8px;
+    padding: 1px 7px;
+    font-style: normal;
+    font-family: var(--font-secondary);
+    font-size: 0.65em;
+    font-weight: 700;
+    color: #fff;
+    background: var(--progress-bar-color);
+    border-radius: 999px;
+    vertical-align: middle;
+}
+
+.toc-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 10px 4px 2px;
+    border-top: 1px solid var(--border-color);
+}
+
+.toc-action {
+    flex: 1;
+    padding: 8px 10px;
+    font-family: var(--font-secondary);
+    font-size: 0.8em;
+    font-weight: 600;
+    color: var(--button-text);
+    background-color: var(--button-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    cursor: pointer;
+}
+.toc-action:hover { background-color: var(--button-hover-bg); }
+
+/* ---------- Fim de capítulo: comentar ---------- */
+.chapter-end { display: flex; justify-content: center; margin: 30px 0 4px; }
+
+.comment-chapter {
+    font-family: var(--font-secondary);
+    font-size: 0.85em;
+    color: var(--secondary-text-color);
+    background: transparent;
+    border: 1px solid var(--blockquote-border-color);
+    border-radius: 999px;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+.comment-chapter:hover { background-color: var(--button-bg); color: var(--primary-text-color); }
+
+/* ---------- Comentários: nome do capítulo no painel ---------- */
+.comments-top .comments-chapter {
+    flex: 1;
+    min-width: 0;
+    padding: 0 10px;
+    text-align: center;
+    font-size: 0.78em;
+    color: var(--secondary-text-color);
+    white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ---------- Aviso de capítulo novo ---------- */
+#news-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 76px;
+    transform: translateX(-50%);
+    z-index: 9980;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    padding: 6px 6px 6px 16px;
+    background-color: var(--book-bg-color);
+    color: var(--primary-text-color);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    font-family: var(--font-secondary);
+    font-size: 0.85em;
+}
+#news-toast button { border: none; cursor: pointer; font-family: inherit; font-size: inherit; border-radius: 999px; }
+#news-toast .toast-go { padding: 8px 14px; background-color: var(--progress-bar-color); color: #fff; font-weight: 700; }
+#news-toast .toast-close { width: 32px; height: 32px; background: transparent; color: var(--secondary-text-color); }
+
+/* ---------- Compartilhar frase ---------- */
+#share-quote {
+    position: fixed;
+    z-index: 9985;
+    padding: 9px 16px;
+    font-family: var(--font-secondary);
+    font-size: 0.85em;
+    font-weight: 700;
+    color: #fff;
+    background-color: var(--progress-bar-color);
+    border: none;
+    border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.share-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.65);
+}
+
+.share-dialog {
+    width: min(420px, 100%);
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 14px;
+    background-color: var(--book-bg-color);
+    color: var(--primary-text-color);
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    font-family: var(--font-secondary);
+}
+
+.share-dialog img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 56vh;
+    margin: 0 auto 12px;
+    border-radius: 8px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+}
+
+.share-chips { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
+
+.share-dialog button {
+    padding: 9px 14px;
+    font: inherit;
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--button-text);
+    background-color: var(--button-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    cursor: pointer;
+}
+.share-dialog button:hover { background-color: var(--button-hover-bg); }
+.share-dialog .chip { border-radius: 999px; }
+.share-dialog .chip[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--progress-bar-color); }
+.share-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.share-dialog .primary { color: #fff; background-color: var(--progress-bar-color); border-color: transparent; }
+.share-dialog .primary:hover { filter: brightness(1.1); background-color: var(--progress-bar-color); }
+
+/* ---------- Fim do livro: downloads e aviso por e-mail ---------- */
+.book-end {
+    width: 90%;
+    max-width: 800px;
+    box-sizing: border-box;
+    margin-top: 16px;
+    padding: 24px 28px;
+    text-align: center;
+    background-color: var(--book-bg-color);
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    font-family: var(--font-secondary);
+}
+.book-end h2 { margin: 0 0 14px; font-size: 1.15em; color: var(--chapter-title-color); }
+.book-end-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+
+.book-end button {
+    padding: 10px 18px;
+    font: inherit;
+    font-size: 0.9em;
+    font-weight: 600;
+    color: var(--button-text);
+    background-color: var(--button-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    cursor: pointer;
+}
+.book-end button:hover { background-color: var(--button-hover-bg); }
+
+.notify-form { margin-top: 22px; padding-top: 18px; border-top: 1px dashed var(--border-color); }
+.notify-form label { display: block; margin-bottom: 10px; font-size: 0.9em; }
+.notify-row { display: flex; gap: 8px; max-width: 420px; margin: 0 auto; }
+.notify-row input {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    padding: 0 12px;
+    font: inherit;
+    color: var(--primary-text-color);
+    background-color: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}
+.notify-msg { min-height: 1.2em; margin: 10px 0 0; font-size: 0.85em; color: var(--secondary-text-color); }
+
+/* Mesma largura da capa/texto em cada faixa de tela do seu layout */
+@media (max-width: 767px) { .book-end { width: 95%; padding: 20px 14px; } }
+@media (min-width: 400px) and (max-width: 767px) { .book-end { width: 110%; } }
+
+/* ---------- Impressão / Salvar como PDF ---------- */
+@media print {
+    header, #progress-bar-container, #comments-toggle, #comments-panel, #comments-backdrop,
+    #resume-toast, #news-toast, #search-panel, #share-quote, .share-modal,
+    .chapter-end, .book-end, .reading-time { display: none !important; }
+
+    body { background: #fff; color: #000; font-size: 12pt; }
+    .book-container { padding: 0; background: #fff; }
+    .cover, .chapter-content { box-shadow: none; width: 100%; max-width: none; margin: 0; background: #fff; }
+    .cover { min-height: auto; page-break-after: always; }
+    .chapter-title { page-break-before: always; }
+    blockquote, p { orphans: 3; widows: 3; }
 }
